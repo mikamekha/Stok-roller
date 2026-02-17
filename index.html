@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sistem Stok Roller</title>
+    <style>
+        body { font-family: Arial; margin:20px; background:#f4f6f9; }
+        h2 { background:#2c3e50; color:white; padding:10px; }
+        form { background:white; padding:15px; margin-bottom:20px;
+               border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+        label { display:block; margin-top:10px; }
+        input, select { width:100%; padding:6px; margin-top:4px; }
+        button { margin-top:15px; padding:8px;
+                 background:#3498db; color:white; border:none; cursor:pointer; }
+        table { background:white; width:100%; border-collapse:collapse; }
+        th, td { padding:8px; text-align:center; border:1px solid #ccc; }
+        th { background:#2c3e50; color:white; }
+    </style>
+</head>
+<body>
+
+<h2>Form Stok Barang (Siap Pakai)</h2>
+<form>
+    <label>Nama Roller</label>
+    <select id="rollerMasuk" onchange="updateJenis('rollerMasuk','jenisMasuk')">
+        <option value="">-- Pilih Roller --</option>
+        <option value="Sikat">Sikat</option>
+        <option value="Pemeras">Pemeras</option>
+        <option value="Penopang">Penopang</option>
+    </select>
+
+    <label>Jenis Bahan</label>
+    <select id="jenisMasuk"></select>
+
+    <label>Kode Poros</label>
+    <input type="text" id="kodePoros">
+
+    <label>Petugas Perakitan</label>
+    <input type="text" id="petugas">
+
+    <label>Jalur</label>
+    <input type="text" id="jalur">
+
+    <label>Jumlah Siap Pakai</label>
+    <input type="number" id="jumlahMasuk" min="0">
+
+    <button type="button" onclick="tambahStok()">Simpan</button>
+</form>
+
+
+<h2>Form Pemakaian Barang</h2>
+<form>
+    <label>Nama Roller</label>
+    <select id="rollerKeluar" onchange="updateJenis('rollerKeluar','jenisKeluar')">
+        <option value="">-- Pilih Roller --</option>
+        <option value="Sikat">Sikat</option>
+        <option value="Pemeras">Pemeras</option>
+        <option value="Penopang">Penopang</option>
+    </select>
+
+    <label>Jenis Bahan</label>
+    <select id="jenisKeluar"></select>
+
+    <label>Jalur</label>
+    <input type="text" id="jalurKeluar">
+
+    <label>Lokasi Pemakaian</label>
+    <select id="lokasi">
+        <option>Mesin 1#</option>
+        <option>Mesin 2#</option>
+        <option>Mesin 3#</option>
+        <option>Mesin 4#</option>
+    </select>
+
+    <label>Jumlah Pemakaian</label>
+    <input type="number" id="jumlahKeluar" min="0">
+
+    <button type="button" onclick="kurangiStok()">Simpan Pemakaian</button>
+</form>
+
+
+<h2>Stok Barang Saat Ini</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Nama Roller</th>
+            <th>Jenis Bahan</th>
+            <th>Kode Poros</th>
+            <th>Petugas</th>
+            <th>Jalur</th>
+            <th>Jumlah</th>
+        </tr>
+    </thead>
+    <tbody id="tabelStok"></tbody>
+</table>
+
+
+<script>
+const dataJenis = {
+    "Sikat": ["PP","ANS","BESI"],
+    "Pemeras": ["Karet","Polyuretan"],
+    "Penopang": ["Karet","Polyuretan"]
+};
+
+let stokData = {};
+
+function updateJenis(idRoller, idJenis){
+    const roller = document.getElementById(idRoller).value;
+    const jenisSelect = document.getElementById(idJenis);
+    jenisSelect.innerHTML = "<option value=''>-- Pilih Jenis --</option>";
+
+    if(dataJenis[roller]){
+        dataJenis[roller].forEach(jenis=>{
+            let opt = document.createElement("option");
+            opt.value = jenis;
+            opt.text = jenis;
+            jenisSelect.appendChild(opt);
+        });
+    }
+}
+
+function tambahStok(){
+    let roller = document.getElementById("rollerMasuk").value;
+    let jenis = document.getElementById("jenisMasuk").value;
+    let kode = document.getElementById("kodePoros").value;
+    let petugas = document.getElementById("petugas").value;
+    let jalur = document.getElementById("jalur").value;
+    let jumlah = parseInt(document.getElementById("jumlahMasuk").value) || 0;
+
+    if(!roller || !jenis || jumlah<=0){ alert("data tidak lengkap!"); return; }
+
+    let key = roller+"_"+jenis+"_"+kode+"_"+petugas+"_"+jalur;
+
+    if(!stokData[key]){
+        stokData[key] = {roller,jenis,kode,petugas,jalur,jumlah:0};
+    }
+
+    stokData[key].jumlah += jumlah;
+    renderTable();
+}
+
+function kurangiStok(){
+    let roller = document.getElementById("rollerKeluar").value;
+    let jenis = document.getElementById("jenisKeluar").value;
+    let jalur = document.getElementById("jalurKeluar").value;
+    let jumlah = parseInt(document.getElementById("jumlahKeluar").value) || 0;
+
+    Object.keys(stokData).forEach(key=>{
+        let item = stokData[key];
+        if(item.roller===roller && item.jenis===jenis && item.jalur===jalur){
+            item.jumlah -= jumlah;
+            if(item.jumlah<0) item.jumlah=0;
+        }
+    });
+
+    renderTable();
+}
+
+function renderTable(){
+    let tabel = document.getElementById("tabelStok");
+    tabel.innerHTML="";
+    Object.values(stokData).forEach(item=>{
+        tabel.innerHTML += `
+        <tr>
+            <td>${item.roller}</td>
+            <td>${item.jenis}</td>
+            <td>${item.kode}</td>
+            <td>${item.petugas}</td>
+            <td>${item.jalur}</td>
+            <td>${item.jumlah}</td>
+        </tr>`;
+    });
+}
+</script>
+
+</body>
+</html>
